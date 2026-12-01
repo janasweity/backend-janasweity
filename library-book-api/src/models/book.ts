@@ -1,7 +1,2 @@
-export interface Book {
-  id: number;
-  title: string;
-  author: string;
-  genre: string;
-  available: boolean;
-}
+// The Book type now comes from the Prisma schema (prisma/schema.prisma).
+export type { Book } from '../generated/prisma/client.js';

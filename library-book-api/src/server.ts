@@ -1,3 +1,4 @@
+import 'dotenv/config'; // must load before app.js, which creates the Prisma client
 import { app } from './app.js';
 
 const PORT = Number(process.env.PORT) || 3000;

@@ -5,34 +5,43 @@ import { HttpError } from '../errors/http-error.js';
 
 type IdParams = { id: string };
 
+// Largest value a PostgreSQL INTEGER column (Prisma Int) can hold.
+const MAX_DB_INT = 2_147_483_647;
+
 function parseId(raw: string): number {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) {
     throw new HttpError(400, 'id must be a positive integer');
   }
+  // Larger ids can never exist; answer 404 instead of letting Postgres overflow into a 500.
+  if (id > MAX_DB_INT) {
+    throw new HttpError(404, `Book with id ${id} not found`);
+  }
   return id;
 }
 
-export function listBooks(_req: Request, res: Response): void {
-  res.json(booksService.getAllBooks());
+// Express 5 forwards rejected promises to the central error handler automatically.
+
+export async function listBooks(_req: Request, res: Response): Promise<void> {
+  res.json(await booksService.getAllBooks());
 }
 
-export function getBook(req: Request<IdParams>, res: Response): void {
-  res.json(booksService.getBookById(parseId(req.params.id)));
+export async function getBook(req: Request<IdParams>, res: Response): Promise<void> {
+  res.json(await booksService.getBookById(parseId(req.params.id)));
 }
 
-export function createBook(req: Request, res: Response): void {
+export async function createBook(req: Request, res: Response): Promise<void> {
   const input = createBookSchema.parse(req.body);
-  res.status(201).json(booksService.createBook(input));
+  res.status(201).json(await booksService.createBook(input));
 }
 
-export function updateBook(req: Request<IdParams>, res: Response): void {
+export async function updateBook(req: Request<IdParams>, res: Response): Promise<void> {
   const id = parseId(req.params.id);
   const changes = updateBookSchema.parse(req.body);
-  res.json(booksService.updateBook(id, changes));
+  res.json(await booksService.updateBook(id, changes));
 }
 
-export function deleteBook(req: Request<IdParams>, res: Response): void {
-  booksService.deleteBook(parseId(req.params.id));
+export async function deleteBook(req: Request<IdParams>, res: Response): Promise<void> {
+  await booksService.deleteBook(parseId(req.params.id));
   res.status(204).send();
 }
